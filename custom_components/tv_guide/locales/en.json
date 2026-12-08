@@ -191,7 +191,12 @@
     "Quellen geprüft": "sources checked",
     "Ohne Titel": "Untitled",
     "Polen": "Poland",
-    "Polski": "Polish"
+    "Polski": "Polish",
+    "Sender einstellen: {name}": "Tune to {name}",
+    "Sender wird eingestellt …": "Tuning channel …",
+    "Sender eingestellt: {name}": "Channel tuned: {name}",
+    "Senderwahl nicht bestätigt.": "Channel selection not confirmed.",
+    "Senderwahl fehlgeschlagen.": "Channel selection failed."
   },
   "home_assistant": {
     "config": {

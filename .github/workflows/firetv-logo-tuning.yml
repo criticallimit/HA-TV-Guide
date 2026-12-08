@@ -1,0 +1,20 @@
+name: Fire TV logo tuning checks
+on:
+  push:
+    branches:
+      - feature/firetv-logo-tuning
+  pull_request:
+    paths:
+      - 'custom_components/tv_guide/frontend/**'
+      - '.github/workflows/firetv-logo-tuning.yml'
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module --check < custom_components/tv_guide/frontend/app/app.js
+          node --input-type=module --check < custom_components/tv_guide/frontend/tv-guide-card.js

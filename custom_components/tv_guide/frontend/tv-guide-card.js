@@ -1,4 +1,4 @@
-import {createGuideApp} from './app/app.js?v=native-27';
+import {createGuideApp} from './app/app.js?v=native-29';
 import {viewMarkup, viewStyles} from './app/view-template.js?v=native-16';
 
 let fontsRegistered = false;
@@ -252,6 +252,7 @@ class TVGuideCard extends HTMLElement {
     this._hass = hass;
     this._applyConfiguredTheme();
     this._scheduleThemeSync();
+    this._app?.updateTuningAvailability();
     if (this.isConnected && !this._started) this._start();
   }
 

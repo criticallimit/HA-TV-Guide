@@ -81,6 +81,37 @@ const server=http.createServer((req,res)=>{
   console.log(engineName,'DOM mutations for 24 unrelated updates:',unchanged);
   if(!diagnostic)assert.equal(unchanged,0,'Unchanged language and theme must not rewrite the view');
   await page.evaluate(()=>mutations.disconnect());
+  // Optional Fire TV control: absence, runtime setup/removal and confirmed response.
+  await page.evaluate(async()=>{
+    window.tuningCalls=[];
+    const first=card.shadowRoot.querySelector('.channel-brand');
+    if(first.hasAttribute('role')||first.hasAttribute('tabindex'))throw Error('Absent manager must leave logos passive');
+    first.click();
+    if(first.querySelector('.channel-tuning-status'))throw Error('Absent manager must not show a status');
+    const original=hass.callWS;
+    const services={...hass.services,firetv_channel_manager:{tune_channel:{}}};
+    card.hass={...hass,services,async callWS(message){
+      if(message.domain==='firetv_channel_manager'){
+        tuningCalls.push(message);
+        return {response:{confirmed:true,name:'Station 0',number:1}};
+      }
+      return original.call(hass,message);
+    }};
+    if(first.getAttribute('role')!=='button'||first.tabIndex!==0)throw Error('Configured manager must enable logos');
+    first.click();
+  });
+  await page.waitForFunction(()=>card.shadowRoot.querySelector('.channel-brand .channel-tuning-status')?.textContent.includes('Station 0'));
+  assert.deepEqual(await page.evaluate(()=>tuningCalls.map(c=>[c.domain,c.service,c.service_data.channel_id,c.return_response])),
+    [['firetv_channel_manager','tune_channel','ch0',true]]);
+  await page.evaluate(()=>{
+    card.hass=hass;
+    const first=card.shadowRoot.querySelector('.channel-brand');
+    if(first.hasAttribute('role')||first.hasAttribute('tabindex')||first.querySelector('.channel-tuning-status'))throw Error('Removed manager must restore passive logos');
+    first.click();
+  });
+  assert.equal(await page.evaluate(()=>tuningCalls.length),1,'No action after removal');
+  console.log(engineName,'Optional Fire TV control lifecycle verified');
+
   // Time navigation must retain decoded logos, including Other times -> Now.
   await page.evaluate(async()=>{
     window.navigationModel=model;

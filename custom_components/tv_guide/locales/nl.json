@@ -191,7 +191,12 @@
     "Quellen geprüft": "bronnen gecontroleerd",
     "Ohne Titel": "Zonder titel",
     "Polen": "Polen",
-    "Polski": "Pools"
+    "Polski": "Pools",
+    "Sender einstellen: {name}": "Afstemmen op {name}",
+    "Sender wird eingestellt …": "Zender wordt ingesteld …",
+    "Sender eingestellt: {name}": "Zender ingesteld: {name}",
+    "Senderwahl nicht bestätigt.": "Zenderkeuze niet bevestigd.",
+    "Senderwahl fehlgeschlagen.": "Zenderkeuze mislukt."
   },
   "home_assistant": {
     "config": {

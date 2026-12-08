@@ -191,7 +191,12 @@
     "Quellen geprüft": "Quellen geprüft",
     "Ohne Titel": "Ohne Titel",
     "Polen": "Polen",
-    "Polski": "Polnisch"
+    "Polski": "Polnisch",
+    "Sender einstellen: {name}": "Sender einstellen: {name}",
+    "Sender wird eingestellt …": "Sender wird eingestellt …",
+    "Sender eingestellt: {name}": "Sender eingestellt: {name}",
+    "Senderwahl nicht bestätigt.": "Senderwahl nicht bestätigt.",
+    "Senderwahl fehlgeschlagen.": "Senderwahl fehlgeschlagen."
   },
   "home_assistant": {
     "config": {
