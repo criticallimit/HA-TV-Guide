@@ -93,7 +93,7 @@ const server=http.createServer((req,res)=>{
     card.hass={...hass,services,async callWS(message){
       if(message.domain==='firetv_channel_manager'){
         tuningCalls.push(message);
-        return {response:{confirmed:true,name:'Station 0',number:1}};
+        return {response:{sent:true,name:'Station 0',number:1}};
       }
       return original.call(hass,message);
     }};
@@ -103,7 +103,8 @@ const server=http.createServer((req,res)=>{
     first.click();
     window.pendingTuneLayout=[rect(first),rect(first.querySelector("img")),rect(first.nextElementSibling)];
   });
-  await page.waitForFunction(()=>card.shadowRoot.querySelector('.channel-brand .channel-tuning-status')?.textContent.includes('Station 0'));
+  await page.waitForFunction(()=>tuningCalls.length===1);
+  assert.equal(await page.evaluate(()=>Boolean(card.shadowRoot.querySelector('.channel-tuning-status'))),false,'No status after sender selection');
   assert.deepEqual(await page.evaluate(()=>pendingTuneLayout),await page.evaluate(()=>beforeTuneLayout),'Tuning status must not resize logo or programme area');
   assert.deepEqual(await page.evaluate(()=>{const first=card.shadowRoot.querySelector('.channel-brand');const rect=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};return [rect(first),rect(first.querySelector('img')),rect(first.nextElementSibling)];}),await page.evaluate(()=>beforeTuneLayout),'Confirmed status must not resize logo or programme area');
   assert.deepEqual(await page.evaluate(()=>tuningCalls.map(c=>[c.domain,c.service,c.service_data.channel_id,c.return_response])),

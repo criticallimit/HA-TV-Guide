@@ -734,10 +734,7 @@ function updateBrandTuning(brand, channel) {
     brand.removeAttribute("tabindex");
     brand.removeAttribute("aria-label");
     brand.removeAttribute("title");
-    brand.removeAttribute("aria-busy");
     brand.style.cursor = "";
-    brand.style.position = "";
-    brand.querySelector(".channel-tuning-status")?.remove();
   }
 }
 let previousTuningAvailability = canTune();
@@ -750,46 +747,25 @@ function updateTuningAvailability() {
     if (channel) updateBrandTuning(card.element.querySelector(".channel-brand"), channel);
   }
 }
-function tuneStatus(brand, message) {
-  if (!canTune()) return;
-  let status = brand.querySelector(".channel-tuning-status");
-  if (!status) {
-    status = document.createElement("span");
-    status.className = "channel-tuning-status";
-    status.setAttribute("role", "status");
-    // Overlay only: never participate in the channel grid's sizing.
-    status.style.cssText = "position:absolute;inset:auto 4px 0;z-index:2;pointer-events:none;box-sizing:border-box;font-size:12px;line-height:1.25;text-align:center;color:var(--primary-text-color,#fff);background:var(--card,#222);border-radius:4px;padding:3px 5px;max-height:2.5em;overflow:hidden;overflow-wrap:anywhere";
-    brand.style.position = "relative";
-    brand.append(status);
-  }
-  status.textContent = message;
-}
 async function tuneBrand(brand) {
   if (!canTune() || tuning) return;
   const channel = renderedChannels.get(brand.closest(".channel-card")?.dataset.channelId);
   if (!channel) return;
   tuning = true;
-  brand.setAttribute("aria-busy", "true");
-  tuneStatus(brand, t("Sender wird eingestellt …"));
   try {
-    const reply = await getHass().callWS({
+    await getHass().callWS({
       type:"call_service", domain:"firetv_channel_manager", service:"tune_channel",
       service_data:{channel_id:String(channel.id)}, return_response:true
     });
-    const result = reply?.response;
-    tuneStatus(brand, result?.confirmed
-      ? t("Sender eingestellt: {name}", {name:result.name})
-      : t("Senderwahl nicht bestätigt."));
   } catch (error) {
+    // No status, overlay, notification or layout changes for remote control.
+    // Keep diagnostics in the browser console only.
     if (canTune() && !/service.not.found|service_not_found|unknown service/i.test(String(error?.code || "") + " " + String(error?.message || ""))) {
-      tuneStatus(brand, String(error?.message || t("Senderwahl fehlgeschlagen.")));
-    } else {
-      brand.querySelector(".channel-tuning-status")?.remove();
-      updateTuningAvailability();
+      console.debug("TV Guide: Fire TV command failed", error);
     }
+    updateTuningAvailability();
   } finally {
     tuning = false;
-    brand.removeAttribute("aria-busy");
   }
 }
 
