@@ -896,3 +896,8 @@ ha-card { display:block; padding:0; margin:0; border:0; box-shadow:none;
 @media (prefers-reduced-motion:reduce) {
   .settings-loading-spinner { animation:none; }
 }
+
+/* Confirmed current TV station: inset ring, no geometry change. */
+.channel-brand.active-broadcast {
+  box-shadow: inset 0 0 0 3px #22a447;
+}

@@ -3,6 +3,7 @@ import {createGuideCore} from './guide-core.js?v=native-14';
 import {TVGuideChannelPicker} from './channel-picker.js?v=native-14';
 import {createPreparation} from './preparation.js?v=native-12';
 import {createScope} from './lifecycle.js';
+import {activeBroadcastChannel, paintActiveBroadcast} from './active-broadcast.js?v=1';
 
 export function createGuideApp({root, request:requestAction, getHass, getTheme}) {
 const scope = createScope();
@@ -716,6 +717,11 @@ async function persistChannelSettings(reset = false) {
 
 let renderedChannels = new Map();
 const renderedCards = new Map();
+let activeBroadcastId = null;
+function updateActiveBroadcast() {
+  const next = activeBroadcastChannel(getHass(), renderedChannels.values());
+  activeBroadcastId = paintActiveBroadcast(activeBroadcastId, next, renderedCards);
+}
 
 // Only enable tuning when the optional Channel Manager is installed.
 let tuning = false;
@@ -740,6 +746,7 @@ function updateBrandTuning(brand, channel) {
 }
 let previousTuningAvailability = canTune();
 function updateTuningAvailability() {
+  updateActiveBroadcast();
   const available = canTune();
   if (available === previousTuningAvailability) return;
   previousTuningAvailability = available;
@@ -825,6 +832,7 @@ function render(retryLogos = false) {
   renderedChannels = new Map(channels.map(channel => [String(channel.id), channel]));
   if (!channels.length) {
     renderedCards.clear();
+    activeBroadcastId = null;
     const message = t("Noch keine eigenen Sender ausgewählt. Über „☰ Sender“ kannst du deine Senderliste zusammenstellen.");
     if (!grid.firstElementChild?.classList.contains("empty-channel-list")) {
       const empty = document.createElement("div");
@@ -875,6 +883,7 @@ function render(retryLogos = false) {
       progress.style.width = TVGuideCore.pct(programme.start, programme.end, now) + "%";
     }
   });
+  updateActiveBroadcast();
 }
 
 function setMode(nextMode) {
@@ -1189,6 +1198,7 @@ function resume() {
   scope.resume();
   guidePageSuspended = false;
   syncHomeAssistantTheme();
+  updateActiveBroadcast();
   if (guide && mode === 'now') render();
   if (settingsViewPending || guideReloadFailed || !guide || guide.refresh_running || Date.now()-lastGuideLoadedAt >= GUIDE_VISIBILITY_REFRESH_AGE) loadGuide().catch(()=>{});
   loadReminders().catch(()=>{});
