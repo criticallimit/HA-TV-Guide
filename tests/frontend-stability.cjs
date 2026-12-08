@@ -98,9 +98,14 @@ const server=http.createServer((req,res)=>{
       return original.call(hass,message);
     }};
     if(first.getAttribute('role')!=='button'||first.tabIndex!==0)throw Error('Configured manager must enable logos');
+    const rect=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};
+    window.beforeTuneLayout=[rect(first),rect(first.querySelector("img")),rect(first.nextElementSibling)];
     first.click();
+    window.pendingTuneLayout=[rect(first),rect(first.querySelector("img")),rect(first.nextElementSibling)];
   });
   await page.waitForFunction(()=>card.shadowRoot.querySelector('.channel-brand .channel-tuning-status')?.textContent.includes('Station 0'));
+  assert.deepEqual(await page.evaluate(()=>pendingTuneLayout),await page.evaluate(()=>beforeTuneLayout),'Tuning status must not resize logo or programme area');
+  assert.deepEqual(await page.evaluate(()=>{const first=card.shadowRoot.querySelector('.channel-brand');const rect=node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height];};return [rect(first),rect(first.querySelector('img')),rect(first.nextElementSibling)];}),await page.evaluate(()=>beforeTuneLayout),'Confirmed status must not resize logo or programme area');
   assert.deepEqual(await page.evaluate(()=>tuningCalls.map(c=>[c.domain,c.service,c.service_data.channel_id,c.return_response])),
     [['firetv_channel_manager','tune_channel','ch0',true]]);
   await page.evaluate(()=>{

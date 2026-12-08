@@ -736,6 +736,7 @@ function updateBrandTuning(brand, channel) {
     brand.removeAttribute("title");
     brand.removeAttribute("aria-busy");
     brand.style.cursor = "";
+    brand.style.position = "";
     brand.querySelector(".channel-tuning-status")?.remove();
   }
 }
@@ -756,7 +757,9 @@ function tuneStatus(brand, message) {
     status = document.createElement("span");
     status.className = "channel-tuning-status";
     status.setAttribute("role", "status");
-    status.style.cssText = "font-size:12px;text-align:center;color:#444;padding:2px;overflow-wrap:anywhere";
+    // Overlay only: never participate in the channel grid's sizing.
+    status.style.cssText = "position:absolute;inset:auto 4px 0;z-index:2;pointer-events:none;box-sizing:border-box;font-size:12px;line-height:1.25;text-align:center;color:var(--primary-text-color,#fff);background:var(--card,#222);border-radius:4px;padding:3px 5px;max-height:2.5em;overflow:hidden;overflow-wrap:anywhere";
+    brand.style.position = "relative";
     brand.append(status);
   }
   status.textContent = message;
