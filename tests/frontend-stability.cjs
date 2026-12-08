@@ -103,16 +103,23 @@ const server=http.createServer((req,res)=>{
     window.beforeTuneLayout=[rect(first),rect(first.querySelector("img")),rect(first.nextElementSibling)];
     first.click();
     window.pendingTuneLayout=[rect(first),rect(first.querySelector("img")),rect(first.nextElementSibling)];
+    // Capture synchronously, before the held service response can resolve.
+    const animations=first.getAnimations({subtree:true});
+    if(animations.length!==1)throw Error('Click must start blinking immediately');
+    window.clickAnimation=animations[0];
+    const timing=clickAnimation.effect.getTiming();
+    window.clickTiming={duration:timing.duration,iterations:timing.iterations,opacities:clickAnimation.effect.getKeyframes().map(k=>Number(k.opacity))};
   });
   await page.waitForFunction(()=>typeof releaseTuneCommand==='function');
-  assert.equal(await page.evaluate(()=>card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true}).length),0,'No blink before key dispatch');
-  await page.evaluate(()=>releaseTuneCommand());
-  await page.waitForFunction(()=>card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true}).length===1);
-  assert.deepEqual(await page.evaluate(()=>{
-    const animation=card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true})[0];
-    const timing=animation.effect.getTiming();
-    return {duration:timing.duration,iterations:timing.iterations,opacities:animation.effect.getKeyframes().map(k=>Number(k.opacity))};
-  }),{duration:400,iterations:3,opacities:[1,0.25,1]},'Exactly three opacity-only pulses after successful dispatch');
+  assert.deepEqual(await page.evaluate(()=>clickTiming),{duration:400,iterations:3,opacities:[1,0.25,1]},'Exactly three opacity-only pulses immediately on click');
+  // A late response must not trigger a second animation.
+  await page.evaluate(async()=>{
+    releaseTuneCommand();
+    await Promise.resolve();
+    await Promise.resolve();
+    const animations=card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true});
+    if(animations.some(animation=>animation!==clickAnimation))throw Error('Service response must not restart blinking');
+  });
   await page.waitForFunction(()=>tuningCalls.length===1);
   assert.equal(await page.evaluate(()=>Boolean(card.shadowRoot.querySelector('.channel-tuning-status'))),false,'No status after sender selection');
   assert.deepEqual(await page.evaluate(()=>pendingTuneLayout),await page.evaluate(()=>beforeTuneLayout),'Tuning status must not resize logo or programme area');

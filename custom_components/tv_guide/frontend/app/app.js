@@ -778,11 +778,12 @@ async function tuneBrand(brand) {
   if (!channel) return;
   tuning = true;
   try {
-    const reply = await getHass().callWS({
+    // Acknowledge the accepted click immediately, independent of ADB latency.
+    blinkTunedLogo(brand);
+    await getHass().callWS({
       type:"call_service", domain:"firetv_channel_manager", service:"tune_channel",
       service_data:{channel_id:String(channel.id)}, return_response:true
     });
-    if (reply?.response?.sent === true) blinkTunedLogo(brand);
   } catch (error) {
     // No status, overlay, notification or layout changes for remote control.
     // Keep diagnostics in the browser console only.
