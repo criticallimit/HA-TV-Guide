@@ -191,7 +191,12 @@
     "Quellen geprüft": "kilder kontrollert",
     "Ohne Titel": "Uten tittel",
     "Polen": "Polen",
-    "Polski": "Polsk"
+    "Polski": "Polsk",
+    "Sender einstellen: {name}": "Bytt til {name}",
+    "Sender wird eingestellt …": "Bytter kanal …",
+    "Sender eingestellt: {name}": "Kanal valgt: {name}",
+    "Senderwahl nicht bestätigt.": "Kanalvalg ikke bekreftet.",
+    "Senderwahl fehlgeschlagen.": "Kanalvalg mislyktes."
   },
   "home_assistant": {
     "config": {

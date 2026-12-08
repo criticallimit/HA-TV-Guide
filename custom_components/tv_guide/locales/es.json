@@ -191,7 +191,12 @@
     "Quellen geprüft": "fuentes comprobadas",
     "Ohne Titel": "Sin título",
     "Polen": "Polonia",
-    "Polski": "Polaco"
+    "Polski": "Polaco",
+    "Sender einstellen: {name}": "Sintonizar {name}",
+    "Sender wird eingestellt …": "Sintonizando canal …",
+    "Sender eingestellt: {name}": "Canal sintonizado: {name}",
+    "Senderwahl nicht bestätigt.": "Selección de canal sin confirmar.",
+    "Senderwahl fehlgeschlagen.": "Error al seleccionar el canal."
   },
   "home_assistant": {
     "config": {

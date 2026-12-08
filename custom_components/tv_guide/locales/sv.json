@@ -191,7 +191,12 @@
     "Quellen geprüft": "källor kontrollerade",
     "Ohne Titel": "Utan titel",
     "Polen": "Polen",
-    "Polski": "Polska"
+    "Polski": "Polska",
+    "Sender einstellen: {name}": "Byt till {name}",
+    "Sender wird eingestellt …": "Byter kanal …",
+    "Sender eingestellt: {name}": "Kanal vald: {name}",
+    "Senderwahl nicht bestätigt.": "Kanalvalet har inte bekräftats.",
+    "Senderwahl fehlgeschlagen.": "Kanalvalet misslyckades."
   },
   "home_assistant": {
     "config": {

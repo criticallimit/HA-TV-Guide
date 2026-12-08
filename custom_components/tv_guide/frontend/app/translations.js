@@ -237,7 +237,12 @@ export const translations = {
     "Quellen geprüft": "kilder kontrolleret",
     "Ohne Titel": "Uden titel",
     "Polen": "Polen",
-    "Polski": "Polsk"
+    "Polski": "Polsk",
+    "Sender einstellen: {name}": "Skift til {name}",
+    "Sender wird eingestellt …": "Skifter kanal …",
+    "Sender eingestellt: {name}": "Kanal valgt: {name}",
+    "Senderwahl nicht bestätigt.": "Kanalskift ikke bekræftet.",
+    "Senderwahl fehlgeschlagen.": "Kanalskift mislykkedes."
   },
   "de": {
     "Alle Sender des eigenen Feeds": "Alle Sender des eigenen Feeds",
@@ -431,7 +436,12 @@ export const translations = {
     "Quellen geprüft": "Quellen geprüft",
     "Ohne Titel": "Ohne Titel",
     "Polen": "Polen",
-    "Polski": "Polnisch"
+    "Polski": "Polnisch",
+    "Sender einstellen: {name}": "Sender einstellen: {name}",
+    "Sender wird eingestellt …": "Sender wird eingestellt …",
+    "Sender eingestellt: {name}": "Sender eingestellt: {name}",
+    "Senderwahl nicht bestätigt.": "Senderwahl nicht bestätigt.",
+    "Senderwahl fehlgeschlagen.": "Senderwahl fehlgeschlagen."
   },
   "en": {
     "Alle Sender des eigenen Feeds": "All channels from your feed",
@@ -625,7 +635,12 @@ export const translations = {
     "Quellen geprüft": "sources checked",
     "Ohne Titel": "Untitled",
     "Polen": "Poland",
-    "Polski": "Polish"
+    "Polski": "Polish",
+    "Sender einstellen: {name}": "Tune to {name}",
+    "Sender wird eingestellt …": "Tuning channel …",
+    "Sender eingestellt: {name}": "Channel tuned: {name}",
+    "Senderwahl nicht bestätigt.": "Channel selection not confirmed.",
+    "Senderwahl fehlgeschlagen.": "Channel selection failed."
   },
   "nl": {
     "Alle Sender des eigenen Feeds": "Alle zenders uit je eigen feed",
@@ -819,7 +834,12 @@ export const translations = {
     "Quellen geprüft": "bronnen gecontroleerd",
     "Ohne Titel": "Zonder titel",
     "Polen": "Polen",
-    "Polski": "Pools"
+    "Polski": "Pools",
+    "Sender einstellen: {name}": "Afstemmen op {name}",
+    "Sender wird eingestellt …": "Zender wordt ingesteld …",
+    "Sender eingestellt: {name}": "Zender ingesteld: {name}",
+    "Senderwahl nicht bestätigt.": "Zenderkeuze niet bevestigd.",
+    "Senderwahl fehlgeschlagen.": "Zenderkeuze mislukt."
   },
   "fr": {
     "Alle Sender des eigenen Feeds": "Toutes les chaînes de votre flux",
@@ -1013,7 +1033,12 @@ export const translations = {
     "Quellen geprüft": "sources vérifiées",
     "Ohne Titel": "Sans titre",
     "Polen": "Pologne",
-    "Polski": "Polonais"
+    "Polski": "Polonais",
+    "Sender einstellen: {name}": "Sélectionner {name}",
+    "Sender wird eingestellt …": "Sélection de la chaîne …",
+    "Sender eingestellt: {name}": "Chaîne sélectionnée : {name}",
+    "Senderwahl nicht bestätigt.": "Sélection de la chaîne non confirmée.",
+    "Senderwahl fehlgeschlagen.": "Échec de la sélection de la chaîne."
   },
   "it": {
     "Alle Sender des eigenen Feeds": "Tutti i canali del proprio feed",
@@ -1207,7 +1232,12 @@ export const translations = {
     "Quellen geprüft": "fonti controllate",
     "Ohne Titel": "Senza titolo",
     "Polen": "Polonia",
-    "Polski": "Polacco"
+    "Polski": "Polacco",
+    "Sender einstellen: {name}": "Sintonizza {name}",
+    "Sender wird eingestellt …": "Sintonizzazione in corso …",
+    "Sender eingestellt: {name}": "Canale sintonizzato: {name}",
+    "Senderwahl nicht bestätigt.": "Selezione del canale non confermata.",
+    "Senderwahl fehlgeschlagen.": "Selezione del canale non riuscita."
   },
   "nb": {
     "Alle Sender des eigenen Feeds": "Alle kanaler fra egen kilde",
@@ -1401,7 +1431,12 @@ export const translations = {
     "Quellen geprüft": "kilder kontrollert",
     "Ohne Titel": "Uten tittel",
     "Polen": "Polen",
-    "Polski": "Polsk"
+    "Polski": "Polsk",
+    "Sender einstellen: {name}": "Bytt til {name}",
+    "Sender wird eingestellt …": "Bytter kanal …",
+    "Sender eingestellt: {name}": "Kanal valgt: {name}",
+    "Senderwahl nicht bestätigt.": "Kanalvalg ikke bekreftet.",
+    "Senderwahl fehlgeschlagen.": "Kanalvalg mislyktes."
   },
   "sv": {
     "Alle Sender des eigenen Feeds": "Alla kanaler från ditt eget flöde",
@@ -1595,7 +1630,12 @@ export const translations = {
     "Quellen geprüft": "källor kontrollerade",
     "Ohne Titel": "Utan titel",
     "Polen": "Polen",
-    "Polski": "Polska"
+    "Polski": "Polska",
+    "Sender einstellen: {name}": "Byt till {name}",
+    "Sender wird eingestellt …": "Byter kanal …",
+    "Sender eingestellt: {name}": "Kanal vald: {name}",
+    "Senderwahl nicht bestätigt.": "Kanalvalet har inte bekräftats.",
+    "Senderwahl fehlgeschlagen.": "Kanalvalet misslyckades."
   },
   "es": {
     "Alle Sender des eigenen Feeds": "Todos los canales de tu fuente",
@@ -1789,7 +1829,12 @@ export const translations = {
     "Quellen geprüft": "fuentes comprobadas",
     "Ohne Titel": "Sin título",
     "Polen": "Polonia",
-    "Polski": "Polaco"
+    "Polski": "Polaco",
+    "Sender einstellen: {name}": "Sintonizar {name}",
+    "Sender wird eingestellt …": "Sintonizando canal …",
+    "Sender eingestellt: {name}": "Canal sintonizado: {name}",
+    "Senderwahl nicht bestätigt.": "Selección de canal sin confirmar.",
+    "Senderwahl fehlgeschlagen.": "Error al seleccionar el canal."
   },
   "pl": {
     "Alle Sender des eigenen Feeds": "Wszystkie kanały z własnego źródła",
@@ -1983,6 +2028,11 @@ export const translations = {
     "Quellen geprüft": "sprawdzonych źródeł",
     "Ohne Titel": "Bez tytułu",
     "Polen": "Polska",
-    "Polski": "Polski"
+    "Polski": "Polski",
+    "Sender einstellen: {name}": "Przełącz na {name}",
+    "Sender wird eingestellt …": "Przełączanie kanału …",
+    "Sender eingestellt: {name}": "Wybrano kanał: {name}",
+    "Senderwahl nicht bestätigt.": "Nie potwierdzono wyboru kanału.",
+    "Senderwahl fehlgeschlagen.": "Nie udało się wybrać kanału."
   }
 };

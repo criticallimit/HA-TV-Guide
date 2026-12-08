@@ -191,7 +191,12 @@
     "Quellen geprüft": "sprawdzonych źródeł",
     "Ohne Titel": "Bez tytułu",
     "Polen": "Polska",
-    "Polski": "Polski"
+    "Polski": "Polski",
+    "Sender einstellen: {name}": "Przełącz na {name}",
+    "Sender wird eingestellt …": "Przełączanie kanału …",
+    "Sender eingestellt: {name}": "Wybrano kanał: {name}",
+    "Senderwahl nicht bestätigt.": "Nie potwierdzono wyboru kanału.",
+    "Senderwahl fehlgeschlagen.": "Nie udało się wybrać kanału."
   },
   "home_assistant": {
     "config": {

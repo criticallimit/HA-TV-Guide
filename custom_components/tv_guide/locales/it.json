@@ -191,7 +191,12 @@
     "Quellen geprüft": "fonti controllate",
     "Ohne Titel": "Senza titolo",
     "Polen": "Polonia",
-    "Polski": "Polacco"
+    "Polski": "Polacco",
+    "Sender einstellen: {name}": "Sintonizza {name}",
+    "Sender wird eingestellt …": "Sintonizzazione in corso …",
+    "Sender eingestellt: {name}": "Canale sintonizzato: {name}",
+    "Senderwahl nicht bestätigt.": "Selezione del canale non confermata.",
+    "Senderwahl fehlgeschlagen.": "Selezione del canale non riuscita."
   },
   "home_assistant": {
     "config": {

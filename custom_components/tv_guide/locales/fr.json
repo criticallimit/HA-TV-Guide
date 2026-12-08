@@ -191,7 +191,12 @@
     "Quellen geprüft": "sources vérifiées",
     "Ohne Titel": "Sans titre",
     "Polen": "Pologne",
-    "Polski": "Polonais"
+    "Polski": "Polonais",
+    "Sender einstellen: {name}": "Sélectionner {name}",
+    "Sender wird eingestellt …": "Sélection de la chaîne …",
+    "Sender eingestellt: {name}": "Chaîne sélectionnée : {name}",
+    "Senderwahl nicht bestätigt.": "Sélection de la chaîne non confirmée.",
+    "Senderwahl fehlgeschlagen.": "Échec de la sélection de la chaîne."
   },
   "home_assistant": {
     "config": {
