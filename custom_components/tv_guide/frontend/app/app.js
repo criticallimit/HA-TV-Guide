@@ -717,8 +717,61 @@ async function persistChannelSettings(reset = false) {
 let renderedChannels = new Map();
 const renderedCards = new Map();
 
+// Only enable tuning when the optional Channel Manager is installed.
+let tuning = false;
+function canTune() {
+  return Boolean(getHass()?.services?.firetv_channel_manager?.tune_channel);
+}
+function tuneStatus(brand, message) {
+  let status = brand.querySelector(".channel-tuning-status");
+  if (!status) {
+    status = document.createElement("span");
+    status.className = "channel-tuning-status";
+    status.setAttribute("role", "status");
+    status.style.cssText = "font-size:12px;text-align:center;color:#444;padding:2px;overflow-wrap:anywhere";
+    brand.append(status);
+  }
+  status.textContent = message;
+}
+async function tuneBrand(brand) {
+  if (!canTune() || tuning) return;
+  const channel = renderedChannels.get(brand.closest(".channel-card")?.dataset.channelId);
+  if (!channel) return;
+  tuning = true;
+  brand.setAttribute("aria-busy", "true");
+  tuneStatus(brand, t("Sender wird eingestellt …"));
+  try {
+    const reply = await getHass().callWS({
+      type:"call_service", domain:"firetv_channel_manager", service:"tune_channel",
+      service_data:{channel_id:String(channel.id)}, return_response:true
+    });
+    const result = reply?.response;
+    tuneStatus(brand, result?.confirmed
+      ? t("Sender eingestellt: {name}", {name:result.name})
+      : t("Senderwahl nicht bestätigt."));
+  } catch (error) {
+    tuneStatus(brand, String(error?.message || t("Senderwahl fehlgeschlagen.")));
+  } finally {
+    tuning = false;
+    brand.removeAttribute("aria-busy");
+  }
+}
+
+grid.addEventListener("keydown", event => {
+  const brand = event.target.closest(".channel-brand[role=button]");
+  if (brand && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    void tuneBrand(brand);
+  }
+});
+
 // One delegated listener survives programme and theme updates.
 grid.addEventListener("click", event => {
+  const brand = event.target.closest(".channel-brand");
+  if (brand) {
+    void tuneBrand(brand);
+    return;
+  }
   const row = event.target.closest("[data-program-start]");
   const section = row?.closest(".channel-card");
   const channel = renderedChannels.get(section?.dataset.channelId);
@@ -769,6 +822,21 @@ function render(retryLogos = false) {
     if (card.brandMarkup !== brandMarkup || failedLogo) {
       card.element.querySelector(".channel-brand").innerHTML = brandMarkup;
       card.brandMarkup = brandMarkup;
+    }
+    const brand = card.element.querySelector(".channel-brand");
+    if (canTune()) {
+      brand.setAttribute("role", "button");
+      brand.tabIndex = 0;
+      brand.style.cursor = "pointer";
+      brand.setAttribute("aria-label", t("Sender einstellen: {name}", {name:channel.name}));
+      brand.title = t("Sender einstellen: {name}", {name:channel.name});
+    } else {
+      brand.removeAttribute("role");
+      brand.removeAttribute("tabindex");
+      brand.removeAttribute("aria-label");
+      brand.removeAttribute("title");
+      brand.style.cursor = "";
+      brand.querySelector(".channel-tuning-status")?.remove();
     }
     if (card.programsMarkup !== programsMarkup) {
       card.element.querySelector(".programs").innerHTML = programsMarkup;
