@@ -735,6 +735,7 @@ function updateBrandTuning(brand, channel) {
     brand.removeAttribute("aria-label");
     brand.removeAttribute("title");
     brand.style.cursor = "";
+    stopTuningBlink(brand);
   }
 }
 let previousTuningAvailability = canTune();
@@ -747,16 +748,41 @@ function updateTuningAvailability() {
     if (channel) updateBrandTuning(card.element.querySelector(".channel-brand"), channel);
   }
 }
+// Acknowledgement is purely visual: fade the logo, never resize its container.
+const tuningAnimations = new Map();
+function stopTuningBlink(brand) {
+  const animations = tuningAnimations.get(brand);
+  if (!animations) return;
+  tuningAnimations.delete(brand);
+  for (const animation of animations) animation.cancel();
+}
+function blinkTunedLogo(brand) {
+  stopTuningBlink(brand);
+  if (!brand.isConnected || guidePageSuspended || !canTune()) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const logos = [...brand.querySelectorAll(".channel-logo, .logo-fallback")]
+    .filter(logo => getComputedStyle(logo).display !== "none");
+  const animations = logos.map(logo => logo.animate(
+    [{opacity:1}, {opacity:0.25, offset:0.45}, {opacity:1}],
+    {duration:400, iterations:3, easing:"linear", fill:"none"}
+  ));
+  if (!animations.length) return;
+  tuningAnimations.set(brand, animations);
+  Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+    if (tuningAnimations.get(brand) === animations) tuningAnimations.delete(brand);
+  });
+}
 async function tuneBrand(brand) {
   if (!canTune() || tuning) return;
   const channel = renderedChannels.get(brand.closest(".channel-card")?.dataset.channelId);
   if (!channel) return;
   tuning = true;
   try {
-    await getHass().callWS({
+    const reply = await getHass().callWS({
       type:"call_service", domain:"firetv_channel_manager", service:"tune_channel",
       service_data:{channel_id:String(channel.id)}, return_response:true
     });
+    if (reply?.response?.sent === true) blinkTunedLogo(brand);
   } catch (error) {
     // No status, overlay, notification or layout changes for remote control.
     // Keep diagnostics in the browser console only.
@@ -1149,6 +1175,7 @@ setInterval(() => { if (!document.hidden && !guidePageSuspended && mode === "now
 preparation = createPreparation({root, request:requestAction, scope, i18n, render:()=>{if (guide) render(true);}});
 function suspend() {
   guidePageSuspended = true;
+  for (const brand of tuningAnimations.keys()) stopTuningBlink(brand);
   ++lifecycleRevision;
   releaseGuideTimelines();
   ++guideRequest; ++bookmarksRequest; ++remindersRequest;

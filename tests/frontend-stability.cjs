@@ -93,6 +93,7 @@ const server=http.createServer((req,res)=>{
     card.hass={...hass,services,async callWS(message){
       if(message.domain==='firetv_channel_manager'){
         tuningCalls.push(message);
+        await new Promise(resolve=>window.releaseTuneCommand=resolve);
         return {response:{sent:true,name:'Station 0',number:1}};
       }
       return original.call(hass,message);
@@ -103,6 +104,15 @@ const server=http.createServer((req,res)=>{
     first.click();
     window.pendingTuneLayout=[rect(first),rect(first.querySelector("img")),rect(first.nextElementSibling)];
   });
+  await page.waitForFunction(()=>typeof releaseTuneCommand==='function');
+  assert.equal(await page.evaluate(()=>card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true}).length),0,'No blink before key dispatch');
+  await page.evaluate(()=>releaseTuneCommand());
+  await page.waitForFunction(()=>card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true}).length===1);
+  assert.deepEqual(await page.evaluate(()=>{
+    const animation=card.shadowRoot.querySelector('.channel-brand').getAnimations({subtree:true})[0];
+    const timing=animation.effect.getTiming();
+    return {duration:timing.duration,iterations:timing.iterations,opacities:animation.effect.getKeyframes().map(k=>Number(k.opacity))};
+  }),{duration:400,iterations:3,opacities:[1,0.25,1]},'Exactly three opacity-only pulses after successful dispatch');
   await page.waitForFunction(()=>tuningCalls.length===1);
   assert.equal(await page.evaluate(()=>Boolean(card.shadowRoot.querySelector('.channel-tuning-status'))),false,'No status after sender selection');
   assert.deepEqual(await page.evaluate(()=>pendingTuneLayout),await page.evaluate(()=>beforeTuneLayout),'Tuning status must not resize logo or programme area');
@@ -112,6 +122,7 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{
     card.hass=hass;
     const first=card.shadowRoot.querySelector('.channel-brand');
+    if(first.getAnimations({subtree:true}).length)throw Error('Removing manager must cancel blinking');
     if(first.hasAttribute('role')||first.hasAttribute('tabindex')||first.querySelector('.channel-tuning-status'))throw Error('Removed manager must restore passive logos');
     first.click();
   });
