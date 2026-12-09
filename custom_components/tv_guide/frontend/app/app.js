@@ -3,7 +3,7 @@ import {createGuideCore} from './guide-core.js?v=native-14';
 import {TVGuideChannelPicker} from './channel-picker.js?v=native-14';
 import {createPreparation} from './preparation.js?v=native-12';
 import {createScope} from './lifecycle.js';
-import {activeBroadcastChannel, paintActiveBroadcast} from './active-broadcast.js?v=1';
+import {activeBroadcastChannel, paintActiveBroadcast} from './active-broadcast.js?v=3';
 
 export function createGuideApp({root, request:requestAction, getHass, getTheme}) {
 const scope = createScope();

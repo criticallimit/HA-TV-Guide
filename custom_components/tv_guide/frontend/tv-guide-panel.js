@@ -1,4 +1,4 @@
-import "./tv-guide-card.js?v=54";
+import "./tv-guide-card.js?v=56";
 
 class TVGuidePanel extends HTMLElement {
   constructor() {

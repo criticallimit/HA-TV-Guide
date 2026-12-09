@@ -1,4 +1,4 @@
-name: Publish TV Guide 1.3.10
+name: Publish TV Guide 1.3.12
 on:
   workflow_run:
     workflows: ["Validate integration"]
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: publish-tv-guide-1-3-10
+  group: publish-tv-guide-1-3-12
   cancel-in-progress: false
 jobs:
   publish:
@@ -23,6 +23,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(python -c 'import json; print(json.load(open("custom_components/tv_guide/manifest.json"))["version"])')
-          if [ "$version" != "1.3.10" ]; then exit 0; fi
-          if gh release view v1.3.10 >/dev/null 2>&1; then exit 0; fi
-          gh release create v1.3.10 --target "${{ github.event.workflow_run.head_sha }}" --title "1.3.10" --notes "Small bugfixes"
+          if [ "$version" != "1.3.12" ]; then exit 0; fi
+          if gh release view v1.3.12 >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.3.12 --target "${{ github.event.workflow_run.head_sha }}" --title "1.3.12" --notes "Small bugfixes"
