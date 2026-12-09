@@ -3,7 +3,7 @@ import {createGuideCore} from './guide-core.js?v=native-14';
 import {TVGuideChannelPicker} from './channel-picker.js?v=native-14';
 import {createPreparation} from './preparation.js?v=native-12';
 import {createScope} from './lifecycle.js';
-import {activeBroadcastChannel, paintActiveBroadcast} from './active-broadcast.js?v=2';
+import {activeBroadcastChannel, paintActiveBroadcast} from './active-broadcast.js?v=1';
 
 export function createGuideApp({root, request:requestAction, getHass, getTheme}) {
 const scope = createScope();
@@ -719,7 +719,7 @@ let renderedChannels = new Map();
 const renderedCards = new Map();
 let activeBroadcastId = null;
 function updateActiveBroadcast() {
-  const next = activeBroadcastChannel(getHass(), renderedChannels.values(), guide?.country);
+  const next = activeBroadcastChannel(getHass(), renderedChannels.values());
   activeBroadcastId = paintActiveBroadcast(activeBroadcastId, next, renderedCards);
 }
 

@@ -4,25 +4,7 @@ const validReception = new Set(["satellite", "cable", "terrestrial"]);
 const normalize = value => String(value ?? "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
 const withoutQuality = value => normalize(value).replace(/\s+(?:hd|sd|uhd|4k)$/i,"").trim();
 
-// Exact receiver labels from the verified Fire TV regional channel policy.
-// Only the German canonical broadcaster can be used as a logo fallback.
-const regionalGuideIds = new Map([
-  ["ndr fs nds hd", "ndr"],
-  ["wdr hd duisburg", "wdr"],
-  ["mdr thüringen hd", "mdr"],
-  ["rbb berlin hd", "rbb"],
-  ["br fernsehen süd hd", "br"],
-  ["swr bw hd", "swr"],
-  ["hr-fernsehen hd", "hr"]
-]);
-function isGermanChannel(channel, guideCountry, canonical) {
-  const id = String(channel.id ?? "");
-  const sourceCountry = channel.source_country ?? (id.includes(":") ? id.split(":", 1)[0] : guideCountry);
-  const sourceId = channel.source_channel_id ?? (id.includes(":") ? id.slice(id.indexOf(":") + 1) : id);
-  return sourceCountry === "de" && sourceId === canonical;
-}
-
-export function activeBroadcastChannel(hass, channels, guideCountry = null) {
+export function activeBroadcastChannel(hass, channels) {
   if (!hass?.services?.firetv_channel_manager?.tune_channel) return null;
   const sensors = Object.entries(hass.states || {}).filter(([id, state]) => {
     if (!id.startsWith("sensor.")) return false;
@@ -49,15 +31,9 @@ export function activeBroadcastChannel(hass, channels, guideCountry = null) {
   // Guide catalogues often omit the broadcast quality suffix. Only fall
   // back to a unique quality-neutral station, never match another variant.
   const neutral = withoutQuality(name);
-  if (neutral && neutral !== name) {
-    const matches = available.filter(channel => normalize(channel.name) === neutral);
-    if (matches.length === 1) return String(matches[0].id);
-    if (matches.length > 1) return null;
-  }
-  const canonical = regionalGuideIds.get(name);
-  if (!canonical) return null;
-  const regional = available.filter(channel => isGermanChannel(channel, guideCountry, canonical));
-  return regional.length === 1 ? String(regional[0].id) : null;
+  if (!neutral || neutral === name) return null;
+  const matches = available.filter(channel => normalize(channel.name) === neutral);
+  return matches.length === 1 ? String(matches[0].id) : null;
 }
 
 export function paintActiveBroadcast(previous, next, cards) {
