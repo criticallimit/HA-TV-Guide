@@ -22,6 +22,26 @@ const fs = require("node:fs");
   assert.equal(active({...hass,services:{}},channels),null);
   assert.equal(active({...hass,states:{...hass.states,[id+"_2"]:hass.states[id]}},channels),null);
   assert.equal(active({...hass,entities:{[id]:{platform:"other"}}},channels),null);
+  // Recorded diagnostic: receiver reports NDR FS NDS HD (slot 11),
+  // followed by kabel eins HD (slot 6). No highlight from a click alone.
+  const actual = {status:"live_tv",source:"tuner_reported_selection",reception:"satellite",
+                  number_source:"verified_channel_list",number:11};
+  const realGuide = [{id:"ndr",name:"NDR"},{id:"kabeleins",name:"Kabel Eins"},
+                     {id:"wdr",name:"WDR"}];
+  hass.states[id] = {state:"NDR FS NDS HD",attributes:actual};
+  assert.equal(active(hass,realGuide,"de"),"ndr");
+  assert.equal(active(hass,realGuide,"at"),null);
+  assert.equal(active(hass,[{id:"de:ndr",source_country:"de",source_channel_id:"ndr",name:"NDR"}],"at"),"de:ndr");
+  assert.equal(active(hass,[{id:"at:ndr",source_country:"at",source_channel_id:"ndr",name:"NDR"}],"de"),null);
+  assert.equal(active(hass,[...realGuide,{id:"local",name:"NDR FS NDS HD"}],"de"),"local");
+  assert.equal(active(hass,[...realGuide,{id:"de:ndr",name:"NDR"}],"de"),null);
+  hass.states[id].state = "WDR HD Duisburg";
+  assert.equal(active(hass,realGuide,"de"),"wdr");
+  hass.states[id].state = "kabel eins HD";
+  hass.states[id].attributes = {...actual,number:6};
+  assert.equal(active(hass,realGuide,"de"),"kabeleins");
+  hass.states[id].attributes = {...actual,status:"unknown_channel"};
+  assert.equal(active(hass,realGuide,"de"),null);
   const makeCard=()=>{const classes=new Set();return {classes,element:{querySelector:()=>({classList:{add:v=>classes.add(v),remove:v=>classes.delete(v)}})}}};
   const cards = new Map([["2",makeCard()],["3",makeCard()]]);
   let prev=paint(null,"2",cards);

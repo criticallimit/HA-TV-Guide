@@ -1,4 +1,4 @@
-import {createGuideApp} from './app/app.js?v=native-35';
+import {createGuideApp} from './app/app.js?v=native-36';
 import {viewMarkup, viewStyles} from './app/view-template.js?v=native-17';
 
 let fontsRegistered = false;
