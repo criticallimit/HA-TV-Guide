@@ -56,7 +56,8 @@ class Saved:
 class SavedServiceTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.saved = Saved()
-        self.hass = types.SimpleNamespace(data={"tv_guide_saved":{"entry":self.saved}}, services=Registry(), config=types.SimpleNamespace(language="de"))
+        self.events = []
+        self.hass = types.SimpleNamespace(bus=types.SimpleNamespace(async_fire=lambda event, data: self.events.append((event,data,self.saved.saves))), data={"tv_guide_saved":{"entry":self.saved}}, services=Registry(), config=types.SimpleNamespace(language="de"))
         await services_module.async_register_saved_services(self.hass)
         now = datetime.now(timezone.utc)
         self.record = {"id":"guide_test", "title":"Film", "channel":"Das Erste", "channel_id":"DasErste.de", "start":(now+timedelta(hours=1)).isoformat(), "end":(now+timedelta(hours=2)).isoformat()}
@@ -78,6 +79,19 @@ class SavedServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.saved.reminders), 1)
         services_module.async_remove_saved_services(self.hass)
         self.assertEqual(self.hass.services.handlers, {})
+
+    async def test_bookmark_event_only_after_successful_change(self):
+        await self.call("save_bookmark", self.record)
+        self.assertEqual(self.events,[("tv_guide_bookmarks_changed",{"entry_id":"entry"},1)])
+        await self.call("save_reminder",{**self.record,"minutes":10})
+        await self.call("get_saved_programmes")
+        self.saved.fail=True
+        with self.assertRaises(OSError):
+            await self.call("remove_saved_programme",{"id":self.record["id"],"kind":"bookmark"})
+        self.assertEqual(len(self.events),1)
+        self.saved.fail=False
+        await self.call("remove_saved_programme",{"id":self.record["id"],"kind":"bookmark"})
+        self.assertEqual(self.events[-1],("tv_guide_bookmarks_changed",{"entry_id":"entry"},3))
 
     async def test_cancelled_write_finishes_commit_before_releasing_shared_lock(self):
         entered,release=asyncio.Event(),asyncio.Event()
