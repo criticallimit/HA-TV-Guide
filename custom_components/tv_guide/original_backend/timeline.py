@@ -144,6 +144,19 @@ class ProgrammeTimeline:
     def _merge_programme_metadata(self, preferred, alternate):
         merged = dict(preferred)
         if self._source_trust(preferred) > self._source_trust(alternate):
+            # Keep authoritative scheduling and existing descriptions. Only
+            # fill a missing description for an unambiguous matching title.
+            title = self.runtime.normalize(preferred.get("title"))
+            other_title = self.runtime.normalize(alternate.get("title"))
+            subtitle = self.runtime.normalize(preferred.get("subtitle"))
+            other_subtitle = self.runtime.normalize(alternate.get("subtitle"))
+            candidate = alternate.get("desc")
+            if (title and title == other_title
+                    and not (subtitle and other_subtitle and subtitle != other_subtitle)
+                    and self._same_overlapping_programme(preferred, alternate)
+                    and not str(merged.get("desc") or "").strip()
+                    and isinstance(candidate, str) and candidate.strip()):
+                merged["desc"] = candidate.strip()
             return merged
         for key in ("title", "subtitle", "desc", "category", "icon", "end"):
             current = str(merged.get(key) or "").strip()
