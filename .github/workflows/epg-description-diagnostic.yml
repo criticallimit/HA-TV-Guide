@@ -69,3 +69,41 @@ jobs:
           except Exception as exc:
               print(url,type(exc).__name__,str(exc),flush=True)
           PY
+      - name: Install runtime dependencies
+        run: python -m pip install aiohttp==3.14.4
+      - name: Trace descriptions through native parser, merge and public projection
+        env:
+          PYTHONPATH: tests
+        run: |
+          python - <<'PY'
+          import datetime, tempfile, pathlib, urllib.request, collections
+          from reference_support import app
+          store = app.EPGStore('de')
+          def report(stage, channels):
+              for ch in channels:
+                  if ch['id'] not in ('ard','zdf','rtl'): continue
+                  rows = ch.get('programs', [])
+                  print(stage,ch['id'],len(rows),sum(bool(str(p.get('desc') or '').strip()) for p in rows),collections.Counter((p.get('_source_kind','unknown'),bool(p.get('desc'))) for p in rows),flush=True)
+          sets = []
+          for i,url in enumerate(app.COUNTRIES['de']['sources']):
+              try:
+                  with tempfile.TemporaryDirectory() as d:
+                      path = pathlib.Path(d)/'feed.xml.gz'
+                      req = urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 HomeAssistant-TV-Guide/1.0'})
+                      with urllib.request.urlopen(req,timeout=30) as resp:
+                          path.write_bytes(resp.read(64*1024*1024))
+                      rows = store._parse(path)
+                      store._tag_programmes(rows,url,220-i*10)
+                      report('parsed '+url,rows)
+                      sets.append(rows)
+              except Exception as exc:
+                  print('parse error',url,repr(exc),flush=True)
+          if not sets: raise SystemExit('No parsed feed')
+          merged = store._merge_channel_sets(sets)
+          report('merged XMLTV',merged)
+          supplemented = store._supplement_missing_channels(merged)
+          report('supplemented',supplemented)
+          store.channels = supplemented
+          payload = store.payload()
+          report('public payload',payload['channels'])
+          PY
