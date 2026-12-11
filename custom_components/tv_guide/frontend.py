@@ -30,7 +30,7 @@ async def async_register_frontend(hass):
             frontend.async_register_built_in_panel(hass, "custom", sidebar_title="TV Guide",
                 sidebar_icon="mdi:television-guide", frontend_url_path=PANEL_PATH,
                 config={"_panel_custom":{"name":"tv-guide-panel",
-                    "module_url":"/tv_guide/frontend/tv-guide-panel.js?v=56",
+                    "module_url":"/tv_guide/frontend/tv-guide-panel.js?v=57",
                     "embed_iframe":False,"trust_external":False}})
             hass.data[DOMAIN + "_panel_registered"] = True
         frontend.add_extra_js_url(hass, MODULE_URL)

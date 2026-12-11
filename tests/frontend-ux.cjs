@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
     if(scenario==='new-language') {
       await page.route('**/translations.js?*',route=>route.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(root,'app/translations.js'),'utf8').replace('export const translations = {','export const translations = {"pt":{"Einstellungen":"Ajustes"},').replace('export const languageRegistry = {','export const languageRegistry = {"pt":{"name":"Português"},')}));
     }
-    await page.addScriptTag({url:base+'/tv_guide/frontend/tv-guide-card.js',type:'module'});
+    await page.addScriptTag({url:base+'/tv_guide/frontend/'+(scenario==='panel'?'tv-guide-panel.js':'tv-guide-card.js'),type:'module'});
     await page.evaluate(({scenario,countryOptions,italyChannels,spainChannels,polandChannels})=>{
       if(scenario==='new-country')countryOptions.push({code:'zz',name:'New country',language:'en'});
       const now=Date.now();
@@ -92,11 +92,44 @@ const server=http.createServer((req,res)=>{
         }
         return {response:structuredClone(model)};
       }};
-      window.card=document.createElement('tv-guide-card');card.hass=hass;document.body.append(card);
+      if(scenario==='panel'){
+        window.panel=document.createElement('tv-guide-panel');
+        panel.hass=hass;document.body.append(panel);
+        window.card=panel.shadowRoot.querySelector('tv-guide-card');
+      }else{
+        window.card=document.createElement('tv-guide-card');card.hass=hass;document.body.append(card);
+      }
     },{scenario,countryOptions,italyChannels,spainChannels,polandChannels});
     return page;
   }
   async function check(name,test){try{await test();console.log('PASS',engine,name);}catch(error){failures.push(name+': '+error.message);console.error('FAIL',engine,name,error.message);}}
+  await check('sidebar panel opens native HA navigation without changing dashboard card',async()=>{
+    const page=await mount('panel');try{
+      await page.waitForFunction(()=>card._app?.lastGuideLoadedAt>0);
+      const button=page.locator('tv-guide-panel .navigation button');
+      assert.equal(await button.isVisible(),false);
+      await page.setViewportSize({width:390,height:844});
+      await page.evaluate(()=>{
+        window.menuEvents=[];
+        document.addEventListener('hass-toggle-menu',event=>menuEvents.push({bubbles:event.bubbles,composed:event.composed}));
+        panel.narrow=true;
+      });
+      assert.equal(await button.isVisible(),true);
+      assert.equal(await page.evaluate(()=>card._config.height),788);
+      await button.click();
+      await button.focus();
+      await page.keyboard.press('Enter');
+      assert.deepEqual(await page.evaluate(()=>menuEvents),[{bubbles:true,composed:true},{bubbles:true,composed:true}]);
+      await page.setViewportSize({width:1100,height:1000});
+      await page.evaluate(()=>panel.narrow=false);
+      assert.equal(await button.isVisible(),false);
+      await page.evaluate(()=>{panel.hass={...hass,dockedSidebar:'hidden'};});
+      assert.equal(await button.isVisible(),true);
+      await page.evaluate(()=>{panel.hass={...hass,dockedSidebar:'docked'};});
+      assert.equal(await button.isVisible(),false);
+      assert.equal(await page.locator('tv-guide-card .navigation button').count(),0);
+    }finally{await page.close();}
+  });
   for (const country of [
     {code:'pl',name:'Poland',scenario:'poland',channels:polandChannels,now:'Teraz',save:'Zapisz',label:'Polska'},
     {code:'es',name:'Spain',scenario:'spain',channels:spainChannels,now:'Ahora',save:'Guardar',label:'España'}
