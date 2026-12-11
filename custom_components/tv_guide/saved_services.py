@@ -17,6 +17,7 @@ SERVICE_BOOKMARK = "save_bookmark"
 SERVICE_REMINDER = "save_reminder"
 SERVICE_REMOVE = "remove_saved_programme"
 SERVICE_GET_SAVED = "get_saved_programmes"
+EVENT_BOOKMARKS_CHANGED = "tv_guide_bookmarks_changed"
 
 BASE = {
     vol.Required("id"): vol.All(str, vol.Length(min=1, max=200)),
@@ -120,6 +121,8 @@ async def async_register_saved_services(hass):
             scheduler = hass.data.get(DOMAIN + "_reminder_schedulers", {}).get(entry_id)
             if scheduler is not None:
                 scheduler.reschedule()
+            if saved.bookmarks != previous_bookmarks:
+                hass.bus.async_fire(EVENT_BOOKMARKS_CHANGED, {"entry_id": entry_id})
             if cancelled:
                 raise asyncio.CancelledError
 
