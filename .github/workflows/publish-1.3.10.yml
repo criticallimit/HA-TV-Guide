@@ -37,4 +37,4 @@ jobs:
         with:
           script: |
             const prune = require('./.github/scripts/prune-releases.cjs');
-            await prune({github, context, core, dryRun:false});
+            await prune({github, context, core, dryRun:false, expectedTag:'v1.3.16'});
