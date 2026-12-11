@@ -1,0 +1,71 @@
+name: Diagnose EPG descriptions
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/epg-description-diagnostic.yml'
+jobs:
+  source-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare live source description coverage
+        run: |
+          python - <<'PY'
+          import collections, datetime, gzip, json, re, urllib.request, xml.etree.ElementTree as ET
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          config = json.loads(Path('custom_components/tv_guide/countries.json').read_text())['de']
+          catalog = json.loads(Path('custom_components/tv_guide/catalogs/channels.json').read_text())['channels']
+          targets = {c['id']: c for c in catalog if c['id'] in ('ard','zdf','rtl')}
+          def norm(s):
+              return re.sub(r'[^a-z0-9]', '', re.sub(r'\b(?:hd|sd|uhd)\b','',str(s).lower()))
+          def request(url):
+              return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0 HomeAssistant-TV-Guide/1.0'}),timeout=30)
+          for url in config['sources']:
+              counts = collections.defaultdict(lambda:[0,0])
+              mapped = {}
+              try:
+                  with request(url) as response, gzip.GzipFile(fileobj=response) as feed:
+                      for _, elem in ET.iterparse(feed, events=('end',)):
+                          if elem.tag == 'channel':
+                              cid = elem.get('id','')
+                              names = [norm(x.text or '') for x in elem.findall('display-name')]
+                              for key,c in targets.items():
+                                  if norm(cid) in [norm(x) for x in c['xmltv_ids']] or set(names)&{norm(x) for x in [c['name'],*c['aliases']]}:
+                                      mapped[cid] = key
+                              elem.clear()
+                          elif elem.tag == 'programme':
+                              cid = elem.get('channel','')
+                              if cid in mapped:
+                                  counts[cid][0] += 1
+                                  counts[cid][1] += bool((elem.findtext('desc') or '').strip())
+                              elem.clear()
+                  print(url, json.dumps({cid:{'channel':mapped[cid],'total':v[0],'with_description':v[1]} for cid,v in counts.items()}),flush=True)
+              except Exception as exc:
+                  print(url, type(exc).__name__, str(exc),flush=True)
+          day = datetime.datetime.now(ZoneInfo('Europe/Berlin')).date().isoformat()
+          url = 'https://www.ardmediathek.de/programm/' + day
+          try:
+              with request(url) as response:
+                  page = response.read(8*1024*1024+1).decode('utf-8','replace')
+              counts = collections.Counter()
+              keys = collections.Counter()
+              def visit(v):
+                  if isinstance(v,list):
+                      for x in v: visit(x)
+                  elif isinstance(v,dict):
+                      channel = v.get('channel')
+                      if isinstance(channel,dict) and norm(channel.get('name','')) == 'daserste' and v.get('broadcastedOn') and v.get('broadcastEnd'):
+                          counts['rows'] += 1
+                          counts['synopsis_present'] += bool(v.get('synopsis'))
+                          keys.update(v.keys())
+                      for x in v.values():
+                          if isinstance(x,(dict,list)): visit(x)
+              for body in re.findall(r'<script\b[^>]*type=["\']application/json["\'][^>]*>(.*?)</script>',page,re.I|re.S):
+                  try: visit(json.loads(body))
+                  except ValueError: pass
+              print(url, dict(counts), 'fields:', dict(keys),flush=True)
+          except Exception as exc:
+              print(url,type(exc).__name__,str(exc),flush=True)
+          PY
