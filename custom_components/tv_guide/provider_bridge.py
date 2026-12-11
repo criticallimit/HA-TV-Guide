@@ -43,7 +43,7 @@ class ProviderBridge:
         try:
             async with self.session.request(request.get_method(), request.full_url,
                     headers=dict(request.header_items()),data=request.data,
-                    timeout=ClientTimeout(total=None,connect=timeout,sock_connect=timeout,sock_read=timeout),auto_decompress=False,
+                    timeout=ClientTimeout(total=None,connect=timeout,sock_connect=timeout,sock_read=timeout),auto_decompress=True,
                     allow_redirects=True,max_redirects=10) as response:
                 stream.headers = Message()
                 for key,value in response.headers.items():

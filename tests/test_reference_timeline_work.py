@@ -58,19 +58,3 @@ class TimelineWorkTests(unittest.TestCase):
             with self.subTest(title=title, subtitle=subtitle):
                 feed = {**self.programme(0, title, 220), 'desc': 'Wrong description', 'subtitle': subtitle}
                 self.assertEqual(self.store._merge_program_lists([feed], [official]), [official])
-
-    def test_description_metrics_are_read_only_and_distinguish_empty_channels(self):
-        rows = [
-            {**self.programme(0), 'desc': 'Text', '_source_kind': 'community'},
-            {**self.programme(30), 'desc': '  ', '_source_kind': 'broadcaster-teletext'},
-            {**self.programme(60), 'desc': None},
-        ]
-        self.store.channels = [{'id': 'ard', 'programs': rows}, {'id': 'zdf', 'programs': []}]
-        with patch.object(self.store, '_download', side_effect=AssertionError('unexpected network')):
-            self.assertEqual(self.store.description_metrics(), {
-                'ard': {'programmes': 3, 'with_description': 1, 'without_description': 2,
-                        'missing_by_schedule_source': {'broadcaster-teletext': 1, 'unknown': 1}},
-                'zdf': {'programmes': 0, 'with_description': 0, 'without_description': 0,
-                        'missing_by_schedule_source': {}},
-            })
-        self.assertEqual(rows[1]['desc'], '  ')

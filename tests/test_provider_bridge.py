@@ -1,5 +1,6 @@
 """Use real async HTTP to verify pooling, streaming and cancellation while blocked."""
 import asyncio
+import gzip
 import threading
 import unittest
 from aiohttp import ClientSession, web
@@ -19,6 +20,11 @@ class ProviderBridgeTests(unittest.IsolatedAsyncioTestCase):
             self.validators.append(request.headers.get('If-None-Match'))
             if self.validators[-1]=='"v1"':return web.Response(status=304)
             return web.Response(body=b'programme',headers={'ETag':'"v1"'})
+        async def compressed(request):
+            return web.Response(body=gzip.compress(b'<html>Programme description</html>'),
+                                headers={'Content-Encoding':'gzip'})
+        async def gzip_file(request):
+            return web.Response(body=gzip.compress(b'<tv/>'),content_type='application/gzip')
         async def blocked(request):
             response=web.StreamResponse();await response.prepare(request)
             await response.write(b'x');self.entered.set()
@@ -27,7 +33,7 @@ class ProviderBridgeTests(unittest.IsolatedAsyncioTestCase):
         async def headers(request):
             self.entered.set();await self.release.wait()
             return web.Response(body=b'late')
-        app=web.Application();app.router.add_get('/page',page);app.router.add_get('/blocked',blocked);app.router.add_get('/headers',headers)
+        app=web.Application();app.router.add_get('/page',page);app.router.add_get('/compressed',compressed);app.router.add_get('/gzip-file',gzip_file);app.router.add_get('/blocked',blocked);app.router.add_get('/headers',headers)
         self.runner=web.AppRunner(app);await self.runner.setup()
         site=web.TCPSite(self.runner,'127.0.0.1',0);await site.start()
         self.base='http://127.0.0.1:'+str(site._server.sockets[0].getsockname()[1])
@@ -47,6 +53,13 @@ class ProviderBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await asyncio.to_thread(read),b'programme')
         self.assertEqual(self.validators,[None,'"v1"'])
         self.assertEqual(len(set(self.connections)),1)
+
+    async def test_http_compression_is_decoded_but_gzip_file_is_preserved(self):
+        def read(path, headers=None):
+            with self.bridge.open(Request(self.base+path,headers=headers or {})) as response:
+                return response.read(4096)
+        self.assertEqual(await asyncio.to_thread(read,'/compressed'),b'<html>Programme description</html>')
+        self.assertEqual(gzip.decompress(await asyncio.to_thread(read,'/gzip-file',{'Accept-Encoding':'identity'})),b'<tv/>')
 
     async def test_obsolete_country_cancels_a_read_before_socket_timeout(self):
         stopped=threading.Event();self.bridge.stopped=stopped.is_set
