@@ -123,7 +123,7 @@ const server=http.createServer((req,res)=>{
       await page.setViewportSize({width:1100,height:1000});
       await page.evaluate(()=>panel.narrow=false);
       assert.equal(await button.isVisible(),false);
-      await page.evaluate(()=>{panel.hass={...hass,dockedSidebar:'hidden'};});
+      await page.evaluate(()=>{panel.hass={...hass,dockedSidebar:'always_hidden'};});
       assert.equal(await button.isVisible(),true);
       await page.evaluate(()=>{panel.hass={...hass,dockedSidebar:'docked'};});
       assert.equal(await button.isVisible(),false);

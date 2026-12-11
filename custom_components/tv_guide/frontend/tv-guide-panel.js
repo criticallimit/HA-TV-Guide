@@ -31,7 +31,7 @@ class TVGuidePanel extends HTMLElement {
     });
     this._resize = () => {
       const narrow = this._narrow ?? window.matchMedia("(max-width: 870px)").matches;
-      this._navigation.hidden = !(narrow || this._hass?.dockedSidebar === "hidden");
+      this._navigation.hidden = !(narrow || this._hass?.dockedSidebar === "always_hidden");
       this._card.setConfig({height:Math.max(240,window.innerHeight - (this._navigation.hidden ? 0 : 56))});
     };
   }
