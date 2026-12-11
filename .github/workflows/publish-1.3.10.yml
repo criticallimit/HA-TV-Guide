@@ -1,4 +1,4 @@
-name: Publish TV Guide 1.3.14
+name: Publish TV Guide 1.3.15
 on:
   workflow_run:
     workflows: ["Validate integration"]
@@ -6,8 +6,9 @@ on:
     branches: [main]
 permissions:
   contents: write
+  issues: write
 concurrency:
-  group: publish-tv-guide-1-3-14
+  group: publish-tv-guide-1-3-15
   cancel-in-progress: false
 jobs:
   publish:
@@ -24,9 +25,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(python -c 'import json; print(json.load(open("custom_components/tv_guide/manifest.json"))["version"])')
-          if [ "$version" != "1.3.14" ]; then exit 0; fi
-          if gh release view v1.3.14 >/dev/null 2>&1; then exit 0; fi
-          gh release create v1.3.14 --target "${{ github.event.workflow_run.head_sha }}" --title "1.3.14" --notes "Small bugfixes"
+          if [ "$version" != "1.3.15" ]; then exit 0; fi
+          if gh release view v1.3.15 >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.3.15 --target "${{ github.event.workflow_run.head_sha }}" --title "1.3.15" --notes "Small bugfixes"
           echo "created=true" >> "$GITHUB_OUTPUT"
       - name: Verify retention policy
         if: steps.release.outputs.created == 'true'
@@ -38,3 +39,19 @@ jobs:
           script: |
             const prune = require('./.github/scripts/prune-releases.cjs');
             await prune({github, context, core, dryRun:false});
+      - name: Notify reporter of issue 83 after release publication
+        if: steps.release.outputs.created == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const repository = {owner:context.repo.owner, repo:context.repo.repo};
+            const issue = {...repository, issue_number:83};
+            const comments = await github.paginate(github.rest.issues.listComments, {...issue, per_page:100});
+            const marker = '<!-- tv-guide-issue-83-release-notice -->';
+            if (!comments.some(comment => comment.body?.includes(marker))) {
+              await github.rest.issues.createComment({...issue, body:"Thank you for reporting this! No, you should not have to close the Home Assistant app to leave TV Guide.\n\nThis has been fixed in TV Guide 1.3.15. On narrow screens and when the sidebar is hidden, the menu button at the top left now opens the native Home Assistant navigation menu. Please update via Marketplace (or HACS on older Home Assistant versions) and restart if prompted.\n\nIf you prefer not to use the sidebar at all, you can also add the optional TV Guide card directly to your Home Assistant dashboard: edit your dashboard, select Add card and choose TV Guide in the visual card picker.\n\nPlease let us know if the issue persists on your device after updating.\n\n<!-- tv-guide-issue-83-release-notice -->"});
+            }
+            const result = await github.rest.issues.get(issue);
+            if (result.data.state === 'open') {
+              await github.rest.issues.update({...issue, state:'closed', state_reason:'completed'});
+            }
