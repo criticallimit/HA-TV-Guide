@@ -144,6 +144,19 @@ class ProgrammeTimeline:
     def _merge_programme_metadata(self, preferred, alternate):
         merged = dict(preferred)
         if self._source_trust(preferred) > self._source_trust(alternate):
+            # Keep authoritative scheduling and existing descriptions. Only
+            # fill a missing description for an unambiguous matching title.
+            title = self.runtime.normalize(preferred.get("title"))
+            other_title = self.runtime.normalize(alternate.get("title"))
+            subtitle = self.runtime.normalize(preferred.get("subtitle"))
+            other_subtitle = self.runtime.normalize(alternate.get("subtitle"))
+            candidate = alternate.get("desc")
+            if (title and title == other_title
+                    and not (subtitle and other_subtitle and subtitle != other_subtitle)
+                    and self._same_overlapping_programme(preferred, alternate)
+                    and not str(merged.get("desc") or "").strip()
+                    and isinstance(candidate, str) and candidate.strip()):
+                merged["desc"] = candidate.strip()
             return merged
         for key in ("title", "subtitle", "desc", "category", "icon", "end"):
             current = str(merged.get(key) or "").strip()
@@ -351,6 +364,28 @@ class ProgrammeTimeline:
                          "missing_evening_channels": evening_absent})
         return {"main_channels": len(mains), "current_channels": len(mains) - len(missing),
                 "missing_current_channels": missing, "days": days}
+
+    def description_metrics(self):
+        """Read-only diagnostic of loaded programme descriptions by channel."""
+        result = {}
+        for channel in self.channels:
+            rows = channel.get("programs") or []
+            present = 0
+            missing_by_source = {}
+            for row in rows:
+                desc = row.get("desc")
+                if isinstance(desc, str) and desc.strip():
+                    present += 1
+                else:
+                    source = str(row.get("_source_kind") or "unknown")
+                    missing_by_source[source] = missing_by_source.get(source, 0) + 1
+            result[channel["id"]] = {
+                "programmes": len(rows),
+                "with_description": present,
+                "without_description": len(rows) - present,
+                "missing_by_schedule_source": missing_by_source,
+            }
+        return result
 
     def _source_quality_metrics(self, channels, url, latest_end):
         available = [channel for channel in channels if channel.get("available")]

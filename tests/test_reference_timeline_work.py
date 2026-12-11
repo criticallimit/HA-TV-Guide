@@ -42,3 +42,35 @@ class TimelineWorkTests(unittest.TestCase):
             result = self.store._merge_program_lists(existing, incoming)
         self.assertEqual(result, incoming)
         self.assertLess(comparisons.call_count, 500*10, 'Merge work must stay bounded per nearby time slot')
+
+    def test_missing_official_description_is_filled_without_changing_schedule(self):
+        official = {**self.programme(0, 'Tagesschau', 450), '_source': 'official', 'desc': ''}
+        feed = {**self.programme(1, 'Tagesschau', 220), 'desc': 'News description', 'category': 'News'}
+        expected = {**official, 'desc': 'News description'}
+        for first, second in [(official, feed), (feed, official)]:
+            self.assertEqual(self.store._merge_program_lists([first], [second]), [expected])
+        official['desc'] = 'Official description'
+        self.assertEqual(self.store._merge_program_lists([feed], [official]), [official])
+
+    def test_description_is_not_copied_from_conflicting_programme_or_episode(self):
+        official = {**self.programme(0, 'Series', 450), '_source': 'official', 'desc': '', 'subtitle': 'Episode 1'}
+        for title, subtitle in [('Other programme', 'Episode 1'), ('Series', 'Episode 2'), ('Series extra', 'Episode 1')]:
+            with self.subTest(title=title, subtitle=subtitle):
+                feed = {**self.programme(0, title, 220), 'desc': 'Wrong description', 'subtitle': subtitle}
+                self.assertEqual(self.store._merge_program_lists([feed], [official]), [official])
+
+    def test_description_metrics_are_read_only_and_distinguish_empty_channels(self):
+        rows = [
+            {**self.programme(0), 'desc': 'Text', '_source_kind': 'community'},
+            {**self.programme(30), 'desc': '  ', '_source_kind': 'broadcaster-teletext'},
+            {**self.programme(60), 'desc': None},
+        ]
+        self.store.channels = [{'id': 'ard', 'programs': rows}, {'id': 'zdf', 'programs': []}]
+        with patch.object(self.store, '_download', side_effect=AssertionError('unexpected network')):
+            self.assertEqual(self.store.description_metrics(), {
+                'ard': {'programmes': 3, 'with_description': 1, 'without_description': 2,
+                        'missing_by_schedule_source': {'broadcaster-teletext': 1, 'unknown': 1}},
+                'zdf': {'programmes': 0, 'with_description': 0, 'without_description': 0,
+                        'missing_by_schedule_source': {}},
+            })
+        self.assertEqual(rows[1]['desc'], '  ')
