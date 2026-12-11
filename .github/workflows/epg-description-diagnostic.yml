@@ -76,7 +76,7 @@ jobs:
           PYTHONPATH: tests
         run: |
           python - <<'PY'
-          import datetime, tempfile, pathlib, urllib.request, collections
+          import datetime, tempfile, pathlib, urllib.request, collections, copy, subprocess
           from reference_support import app
           store = app.EPGStore('de')
           def report(stage, channels):
@@ -98,8 +98,37 @@ jobs:
           if not sets: raise SystemExit('No parsed feed')
           merged = store._merge_channel_sets(sets)
           report('merged XMLTV',merged)
-          supplemented = store._supplement_missing_channels(merged)
+          # Capture official inputs once, then compare the released and corrected
+          # merge against exactly the same data and clock window.
+          original_fetchers = {name:getattr(store,name) for name in ('_fetch_official_programs','_fetch_teletext_programs','_fetch_secondary_web_programs')}
+          captured = {}
+          def replayable(name):
+              def fetch(*args):
+                  key = (name, repr(args))
+                  if key not in captured:
+                      try: captured[key] = (True, original_fetchers[name](*args))
+                      except Exception as exc: captured[key] = (False, exc)
+                  ok, value = captured[key]
+                  if not ok: raise value
+                  return copy.deepcopy(value)
+              return fetch
+          for name in original_fetchers: setattr(store,name,replayable(name))
+          supplemented = store._supplement_missing_channels(copy.deepcopy(merged))
           report('supplemented',supplemented)
+          fixed_merge = store._merge_programme_metadata
+          def released_merge(preferred, alternate):
+              if store._source_trust(preferred) > store._source_trust(alternate):
+                  return dict(preferred)
+              return fixed_merge(preferred,alternate)
+          store._merge_programme_metadata = released_merge
+          baseline = store._supplement_missing_channels(copy.deepcopy(merged))
+          report('released baseline',baseline)
+          store._merge_programme_metadata = fixed_merge
+          for label, channels in [('baseline',baseline),('fixed',supplemented)]:
+              ard = next(ch for ch in channels if ch['id']=='ard')
+              for row in ard['programs']:
+                  if not row.get('desc'):
+                      print('missing',label,row['start'],row['title'],row.get('_source_kind'),flush=True)
           store.channels = supplemented
           payload = store.payload(channel_ids=['ard','zdf','rtl'])
           report('public payload',payload['channels'])
