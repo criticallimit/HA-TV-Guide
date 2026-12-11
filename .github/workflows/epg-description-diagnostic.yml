@@ -87,15 +87,12 @@ jobs:
           sets = []
           for i,url in enumerate(app.COUNTRIES['de']['sources']):
               try:
-                  with tempfile.TemporaryDirectory() as d:
-                      path = pathlib.Path(d)/'feed.xml.gz'
-                      req = urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 HomeAssistant-TV-Guide/1.0'})
-                      with urllib.request.urlopen(req,timeout=30) as resp:
-                          path.write_bytes(resp.read(64*1024*1024))
-                      rows = store._parse(path)
-                      store._tag_programmes(rows,url,220-i*10)
-                      report('parsed '+url,rows)
-                      sets.append(rows)
+                  store._download(url)
+                  rows = store._parse()
+                  store._validate_feed_quality(rows)
+                  store._tag_programmes(rows,url,220-i*10)
+                  report('parsed '+url,rows)
+                  sets.append(rows)
               except Exception as exc:
                   print('parse error',url,repr(exc),flush=True)
           if not sets: raise SystemExit('No parsed feed')
@@ -104,6 +101,6 @@ jobs:
           supplemented = store._supplement_missing_channels(merged)
           report('supplemented',supplemented)
           store.channels = supplemented
-          payload = store.payload()
+          payload = store.payload(channel_ids=['ard','zdf','rtl'])
           report('public payload',payload['channels'])
           PY
