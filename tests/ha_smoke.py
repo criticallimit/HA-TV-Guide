@@ -228,8 +228,29 @@ async def main():
                 print('PASS HA rapid country/language changes during a delayed snapshot without reload or blocked saves', flush=True)
                 fields = {'id':programme['id'],'title':programme['title'],'channel':'Das Erste','channel_id':'at:'+'x'*160,
                           'start':programme['start'],'end':programme['end']}
-                await hass.services.async_call('tv_guide','save_bookmark',fields,blocking=True)
-                await hass.services.async_call('tv_guide','save_reminder',{**fields,'minutes':'15'},blocking=True)
+                # Standalone installation: no Fire TV integration or listener
+                # is required for a normal bookmark/reminder roundtrip.
+                assert not hass.services.has_service('firetv_channel_manager','tune_channel')
+                assert not hass.data.get('firetv_channel_manager')
+                temporary = {**fields, 'id':'standalone-bookmark'}
+                await hass.services.async_call('tv_guide','save_bookmark',temporary,blocking=True)
+                await hass.services.async_call('tv_guide','remove_saved_programme',
+                    {'id':temporary['id'],'kind':'bookmark'},blocking=True)
+                assert (await hass.services.async_call('tv_guide','get_saved_programmes',{},
+                    blocking=True,return_response=True))['bookmarks'] == []
+                events = []
+                unsubscribe = hass.bus.async_listen('tv_guide_bookmarks_changed',
+                    lambda event: events.append(event.data))
+                try:
+                    await hass.services.async_call('tv_guide','save_bookmark',fields,blocking=True)
+                    await hass.async_block_till_done()
+                    assert events == [{'entry_id':entry.entry_id}]
+                    await hass.services.async_call('tv_guide','save_reminder',{**fields,'minutes':'15'},blocking=True)
+                    await hass.async_block_till_done()
+                    assert len(events) == 1, 'Reminder-only changes must not publish bookmark events'
+                finally:
+                    unsubscribe()
+                print('PASS TV Guide standalone bookmarks and reminders without Fire TV; neutral committed event',flush=True)
                 saved = await hass.services.async_call('tv_guide','get_saved_programmes',{},blocking=True,return_response=True)
                 assert len(saved['bookmarks']) == len(saved['reminders']) == 1
                 assert saved['bookmarks'][0]['channelId']==fields['channel_id']
