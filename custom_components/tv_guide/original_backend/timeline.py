@@ -365,6 +365,28 @@ class ProgrammeTimeline:
         return {"main_channels": len(mains), "current_channels": len(mains) - len(missing),
                 "missing_current_channels": missing, "days": days}
 
+    def description_metrics(self):
+        """Read-only diagnostic of loaded programme descriptions by channel."""
+        result = {}
+        for channel in self.channels:
+            rows = channel.get("programs") or []
+            present = 0
+            missing_by_source = {}
+            for row in rows:
+                desc = row.get("desc")
+                if isinstance(desc, str) and desc.strip():
+                    present += 1
+                else:
+                    source = str(row.get("_source_kind") or "unknown")
+                    missing_by_source[source] = missing_by_source.get(source, 0) + 1
+            result[channel["id"]] = {
+                "programmes": len(rows),
+                "with_description": present,
+                "without_description": len(rows) - present,
+                "missing_by_schedule_source": missing_by_source,
+            }
+        return result
+
     def _source_quality_metrics(self, channels, url, latest_end):
         available = [channel for channel in channels if channel.get("available")]
         main_available = [
