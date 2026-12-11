@@ -77,6 +77,8 @@ class Services:
     def __init__(self, fail=False):
         self.calls = []
         self.fail = fail
+    def has_service(self, domain, service):
+        return getattr(self, 'tuning_available', False) and (domain, service) == ('firetv_channel_manager', 'tune_channel')
     async def async_call(self, domain, service, payload, blocking=False):
         self.calls.append((domain, service, payload, blocking))
         if self.fail:
@@ -340,6 +342,68 @@ class SchedulerTests(unittest.TestCase):
                 await asyncio.gather(*tuple(scheduler._tasks))
             self.assertEqual(len(scheduler._cancellations),1,'Only the next retry timer may remain owned')
             await scheduler.async_stop()
+        asyncio.run(run())
+
+    def test_future_bookmark_schedules_single_tune_and_deduplicates(self):
+        async def run():
+            scheduler, saved, hass = self._make()
+            saved.reminders = []
+            hass.services.tuning_available = True
+            start = datetime.now(timezone.utc) + timedelta(minutes=2)
+            item = {"id":"a", "channelId":"de:ard", "start":start.isoformat(),
+                    "end":(start+timedelta(hours=1)).isoformat()}
+            saved.bookmarks = [item, {**item,"id":"b"}]
+            scheduler.reschedule()
+            self.assertEqual(len(timers),2) # start and expiry
+            self.assertEqual(timers[0]["when"], start)
+            from unittest.mock import patch
+            class Clock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return start + timedelta(seconds=1)
+            with patch.object(sys.modules[f"{PKG}.reminder_scheduler"], "datetime", Clock):
+                timers[0]["callback"](start)
+                await asyncio.gather(*tuple(scheduler._tasks))
+                await scheduler._tune_bookmark(start)
+                scheduler.reschedule()
+            self.assertEqual(hass.services.calls, [
+                ("firetv_channel_manager","tune_channel",{"channel_id":"de:ard"},True)])
+            self.assertEqual(saved.saves,0)
+            await scheduler.async_stop()
+        asyncio.run(run())
+
+    def test_bookmark_removal_conflict_missing_service_and_restart_never_tune(self):
+        async def run():
+            from unittest.mock import patch
+            for scenario in ("removed","conflict","missing","restart","failure"):
+                with self.subTest(scenario=scenario):
+                    timers.clear()
+                    scheduler, saved, hass = self._make()
+                    saved.reminders = []
+                    start = datetime.now(timezone.utc)+timedelta(minutes=2)
+                    item = {"id":"a","channelId":"de:ard","start":start.isoformat(),
+                            "end":(start+timedelta(hours=1)).isoformat()}
+                    saved.bookmarks = [item]
+                    hass.services.tuning_available = scenario != "missing"
+                    hass.services.fail = scenario == "failure"
+                    if scenario == "conflict":
+                        saved.bookmarks.append({**item,"id":"b","channelId":"de:zdf"})
+                    if scenario != "restart":
+                        scheduler.reschedule()
+                    if scenario == "removed":
+                        saved.bookmarks = []
+                        scheduler.reschedule()
+                    class Clock(datetime):
+                        @classmethod
+                        def now(cls, tz=None):
+                            return start+timedelta(seconds=1)
+                    with patch.object(sys.modules[f"{PKG}.reminder_scheduler"], "datetime", Clock):
+                        if scenario == "restart":
+                            scheduler.reschedule()
+                        await scheduler._tune_bookmark(start)
+                        await scheduler._tune_bookmark(start)
+                    self.assertEqual(len(hass.services.calls),1 if scenario == "failure" else 0)
+                    await scheduler.async_stop()
         asyncio.run(run())
 
     def test_failure_does_not_mark_sent(self):

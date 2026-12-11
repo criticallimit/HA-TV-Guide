@@ -30,6 +30,8 @@ class TVGuideReminderScheduler:
         self._generation = 0
         self._tasks = set()
         self._pending_sent = set()
+        self._bookmark_slots = set()
+        self._handled_bookmark_slots = set()
         self._stop_task = None
         self._cancel_shutdown = hass.bus.async_listen_once(
             EVENT_HOMEASSISTANT_STOP, self._async_stop_on_shutdown
@@ -78,6 +80,7 @@ class TVGuideReminderScheduler:
             if when is None:
                 continue
             self._schedule(reminder["id"], when)
+        self._reschedule_bookmarks(now)
         checkpoints = []
         for item in [*getattr(self.saved,"bookmarks",[]), *self.saved.reminders]:
             if item.get("end"):
@@ -89,6 +92,63 @@ class TVGuideReminderScheduler:
                     checkpoints.append(expires)
         if checkpoints:
             self._schedule_cleanup(min(checkpoints))
+
+    def _reschedule_bookmarks(self, now):
+        """Schedule one channel selection per future bookmark start, never catch up on startup."""
+        previous = self._bookmark_slots
+        self._handled_bookmark_slots = {slot for slot in self._handled_bookmark_slots
+                                        if slot >= now - timedelta(seconds=30)}
+        slots = set()
+        for item in getattr(self.saved, "bookmarks", []):
+            if not item.get("channelId"):
+                continue
+            start = datetime.fromisoformat(item["start"]).astimezone(timezone.utc)
+            if start in self._handled_bookmark_slots:
+                continue
+            if start >= now or (start in previous and now - start <= timedelta(seconds=30)):
+                slots.add(start)
+        self._bookmark_slots = slots
+        for start in sorted(slots):
+            self._schedule_bookmark(start, max(now, start))
+
+    def _schedule_bookmark(self, start, when):
+        generation = self._generation
+        @callback
+        def on_due(_now):
+            if not self._stopped and generation == self._generation:
+                task = self.hass.async_create_task(self._tune_bookmark(start))
+                self._tasks.add(task)
+                task.add_done_callback(self._tasks.discard)
+        self._track_timer(on_due, when)
+
+    async def _tune_bookmark(self, start):
+        """Use the optional Fire TV integration once; never wake a TV or retry late."""
+        async with self.lock:
+            now = datetime.now(timezone.utc)
+            if (self._stopped or start not in self._bookmark_slots
+                    or start in self._handled_bookmark_slots
+                    or not start <= now <= start + timedelta(seconds=30)):
+                return
+            self._handled_bookmark_slots.add(start)
+            self._bookmark_slots.discard(start)
+            channels = {item["channelId"] for item in getattr(self.saved, "bookmarks", [])
+                        if item.get("channelId") and datetime.fromisoformat(item["start"]) == start
+                        and datetime.fromisoformat(item["end"]) > now}
+        if len(channels) != 1:
+            if channels:
+                _LOGGER.warning("TV Guide automatic tuning skipped: simultaneous bookmarks on different channels")
+            return
+        if not self.hass.services.has_service("firetv_channel_manager", "tune_channel"):
+            return
+        try:
+            # The existing service validates the TV target, sender mapping and
+            # power state. It refuses to tune a powered-off television.
+            await self.hass.services.async_call(
+                "firetv_channel_manager", "tune_channel",
+                {"channel_id": next(iter(channels))}, blocking=True,
+            )
+        except Exception as exc:
+            _LOGGER.debug("TV Guide automatic tuning skipped or failed: %s", exc)
 
     def _track_timer(self, handler, when):
         """Own future timers only; release fired handles before any retry."""
