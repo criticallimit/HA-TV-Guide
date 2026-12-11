@@ -88,7 +88,6 @@ class GuideOperations:
                 "source_metrics": store.source_metrics,
                 "official_metrics": store.official_metrics,
                 "coverage_metrics": store.coverage_metrics(),
-                "description_metrics": store.description_metrics(),
                 "official_provider_count": sum(
                     1 for item in store.provider_audit.values() if item
                 ),
