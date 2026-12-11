@@ -1,15 +1,15 @@
-/* Retain five published stable releases; never delete tags or prereleases. */
+/* Retain two published stable releases; never delete tags or prereleases. */
 module.exports = async function pruneReleases({github, context, core, dryRun = true}) {
   const repository = {owner:context.repo.owner, repo:context.repo.repo};
   const releases = await github.paginate(github.rest.repos.listReleases, {...repository, per_page:100});
   const stable = releases.filter(release => !release.draft && !release.prerelease)
     .sort((left, right) => Date.parse(right.published_at) - Date.parse(left.published_at) || right.id - left.id);
-  const retained = stable.slice(0, 5);
-  const removed = stable.slice(5);
+  const retained = stable.slice(0, 2);
+  const removed = stable.slice(2);
   // Refuse a surprising publication event rather than delete the triggering release.
   const published = context.payload?.release;
   if (published && !published.draft && !published.prerelease && !retained.some(release => release.id === published.id)) {
-    throw new Error('The triggering release is not among the five newest stable releases');
+    throw new Error('The triggering release is not among the two newest stable releases');
   }
   core.info(`Retain: ${retained.map(release => release.tag_name).join(', ')}`);
   for (const release of removed) {
