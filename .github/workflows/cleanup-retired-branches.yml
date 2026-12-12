@@ -1,0 +1,75 @@
+name: One-time retired branch cleanup
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cleanup-retired-branches.yml'
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+jobs:
+  cleanup:
+    if: github.repository == 'criticallimit/HA-TV-Guide' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Delete only unchanged, safely retained, inactive branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)" = main
+          git fetch --prune --tags origin '+refs/heads/*:refs/remotes/origin/*'
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/branches?per_page=100" > "$RUNNER_TEMP/branches.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" > "$RUNNER_TEMP/pulls.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?status=in_progress&per_page=100" > "$RUNNER_TEMP/running.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?status=queued&per_page=100" > "$RUNNER_TEMP/queued.json"
+          cat > "$RUNNER_TEMP/branch-snapshot.tsv" <<'SNAPSHOT'
+          feature/bookmark-change-event	587ed89809f99f831dd788ba8b410de06a74a9b4
+          feature/firetv-logo-tuning	ebeb81af51c7d09bbad614caeef57e5df50baf2b
+          SNAPSHOT
+          python - "$RUNNER_TEMP" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          def pages(name):
+              return json.loads((root / name).read_text())
+          current = {b["name"]: b for page in pages("branches.json") for b in page}
+          pr_refs = {p[k]["ref"] for page in pages("pulls.json") for p in page for k in ("head", "base")}
+          active = {r["head_branch"] for name in ("running.json", "queued.json") for page in pages(name) for r in page["workflow_runs"]}
+          with (root / "eligible.tsv").open("w") as out:
+              for line in (root / "branch-snapshot.tsv").read_text().splitlines():
+                  name, sha = line.split()
+                  branch = current.get(name)
+                  if not branch:
+                      print(f"SKIP {name}: already absent")
+                  elif name == "main" or branch["protected"] or branch["commit"]["sha"] != sha:
+                      print(f"KEEP {name}: protected or changed")
+                  elif name in pr_refs or name in active:
+                      print(f"KEEP {name}: open PR or active workflow")
+                  else:
+                      print(f"{name}\t{sha}", file=out)
+          PY
+          while IFS=$'\t' read -r branch expected; do
+            test "$branch" != main
+            ref="refs/heads/$branch"
+            actual="$(git ls-remote --heads origin "$ref" | cut -f1)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "KEEP $branch: remote head changed"
+              continue
+            fi
+            if git grep -q -F -- "$branch" HEAD -- .github/workflows custom_components ':!.github/workflows/cleanup-retired-branches.yml'; then
+              echo "KEEP $branch: still referenced by live code or CI"
+              continue
+            fi
+            tags="$(git tag --contains "$expected")"
+            if ! git merge-base --is-ancestor "$expected" refs/remotes/origin/main && [[ -z "$tags" ]]; then
+              echo "KEEP $branch: unique commits without existing tag"
+              continue
+            fi
+            git push --force-with-lease="$ref:$expected" origin ":$ref"
+            echo "DELETED $branch ($expected)"
+          done < "$RUNNER_TEMP/eligible.tsv"
+          git ls-remote --heads origin
