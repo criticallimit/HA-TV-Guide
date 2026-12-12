@@ -14,6 +14,7 @@ See what is on now, plan your evening and get reminders for programmes you want 
 - Choose your favourite channels and put them in your own order. You can mix channels from different countries.
 - Save programmes and get a reminder before they start.
 - Use it on your phone, tablet or computer, with a light or dark theme.
+- Use the TV Guide dashboard card if you prefer not to open the sidebar.
 
 ## Available countries
 
